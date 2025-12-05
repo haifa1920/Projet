@@ -25,16 +25,13 @@ const PlantPlaceholder = ({className}: {className?: string}) => (
     </div>
 );
 
-const products = [
-  { name: 'Pommes de Terre (1kg)', category: 'Légumes', price: 3.5, rating: 4.8, image: null, hint: 'pommes de terre' },
-  { name: 'Tomates (1kg)', category: 'Légumes', price: 2.8, rating: 4.5, image: null, hint: 'tomates', originalPrice: 3.2, discount: '12.5%' },
-  { name: 'Oranges (1kg)', category: 'Fruits', price: 2.2, rating: 4.6, image: null, hint: 'oranges' },
-  { name: 'Poivrons (1kg)', category: 'Légumes', price: 4.0, rating: 4.4, image: null, hint: 'poivrons' },
-  { name: 'Bananes (1kg)', category: 'Fruits', price: 3.0, rating: 4.7, image: null, hint: 'bananes' },
-  { name: 'Oignons (1kg)', category: 'Légumes', price: 1.8, rating: 4.3, image: null, hint: 'oignons', originalPrice: 2.0, discount: '10%' },
-  { name: 'Pêches (1kg)', category: 'Fruits', price: 5.0, rating: 4.9, image: null, hint: 'pêches' },
-  { name: 'Courgettes (1kg)', category: 'Légumes', price: 2.5, rating: 4.2, image: null, hint: 'courgettes' },
-];
+import { products } from '@/data/products';
+
+// Mapper les produits pour ajouter la propriété hint si nécessaire
+const marketplaceProducts = products.map(product => ({
+  ...product,
+  hint: product.name.toLowerCase().split(' ')[0], // Crée un hint basé sur le premier mot du nom
+}));
 
 const farmerProduce = [
     { name: 'Dattes Deglet Nour (1kg)', farmer: 'Mohamed Ben Ali', price: 25.0, location: 'Tozeur', image: null, hint: 'dattes tunisiennes' },
@@ -48,6 +45,17 @@ export default function MarketplacePage() {
   const { toast } = useToast();
   const { isPro } = useProStatus();
   const [isProductModalOpen, setIsProductModalOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [category, setCategory] = useState('all');
+
+  // Filtrer les produits en fonction de la recherche et de la catégorie
+  const filteredProducts = marketplaceProducts.filter(product => {
+    const searchLower = searchTerm.toLowerCase();
+    const matchesSearch = product.name.toLowerCase().includes(searchLower) ||
+                         (product.hint && product.hint.toLowerCase().includes(searchLower));
+    const matchesCategory = category === 'all' || product.category === category;
+    return matchesSearch && matchesCategory;
+  });
 
 
   const handleAddToCart = (product: any) => {
@@ -75,31 +83,52 @@ export default function MarketplacePage() {
             </TabsList>
              <div className="flex gap-2 w-full md:w-auto">
                 <div className="relative flex-grow">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-                <Input placeholder="Rechercher des produits..." className="pl-10" />
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                  <Input 
+                    placeholder="Rechercher des produits..." 
+                    className="pl-10" 
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                  />
                 </div>
-                <Select>
-                <SelectTrigger className="w-[180px]">
-                    <SelectValue placeholder="Toutes catégories" />
-                </SelectTrigger>
-                <SelectContent>
-                    <SelectItem value="all">Toutes les catégories</SelectItem>
-                    <SelectItem value="fruits">Fruits</SelectItem>
-                    <SelectItem value="legumes">Légumes</SelectItem>
-                    <SelectItem value="autres">Autres produits</SelectItem>
-                </SelectContent>
+                <Select value={category} onValueChange={setCategory}>
+                  <SelectTrigger className="w-[180px]">
+                      <SelectValue placeholder="Toutes catégories" />
+                  </SelectTrigger>
+                  <SelectContent>
+                      <SelectItem value="all">Toutes les catégories</SelectItem>
+                      <SelectItem value="fruits">Fruits</SelectItem>
+                      <SelectItem value="légumes">Légumes</SelectItem>
+                  </SelectContent>
                 </Select>
             </div>
         </div>
 
         <TabsContent value="inputs" className="mt-6">
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                {products.map((product) => (
-                <Card key={product.name} className="flex flex-col overflow-hidden group transition-all duration-300 hover:shadow-lg hover:-translate-y-1">
+                {filteredProducts.map((product) => (
+                <Card key={product.id} className="flex flex-col overflow-hidden group transition-all duration-300 hover:shadow-lg hover:-translate-y-1">
                     <div className="relative aspect-square">
-                        <PlantPlaceholder className="group-hover:scale-110 transition-transform duration-500 ease-in-out"/>
-                        <Badge variant="secondary" className="absolute top-3 left-3">{product.category}</Badge>
-                         {product.discount && <Badge variant="destructive" className="absolute top-3 right-3">{product.discount} OFF</Badge>}
+                        {product.image ? (
+                          <div className="relative h-40 w-full">
+                            <Image
+                              src={`/images/products/${product.image}`}
+                              alt={product.name}
+                              fill
+                              className="object-cover group-hover:scale-110 transition-transform duration-500 ease-in-out"
+                            />
+                          </div>
+                        ) : (
+                          <PlantPlaceholder className="h-40 group-hover:scale-110 transition-transform duration-500 ease-in-out" />
+                        )}
+                        {product.discount && (
+                          <Badge className="absolute top-2 right-2 bg-red-500 text-white">
+                            -{product.discount}%
+                          </Badge>
+                        )}
+                        <Badge variant="secondary" className="absolute top-2 left-2">
+                          {product.category}
+                        </Badge>
                     </div>
                     <CardContent className="pt-4 flex-grow flex flex-col">
                     <h3 className="font-semibold font-headline text-lg flex-grow">{product.name}</h3>
